@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CYBERPUNK STORE & ADMIN PANEL</title>
+    <style>
+        :root {
+            --primary: #ff007f;
+            --secondary: #00f0ff;
+            --success: #39ff14;
+            --warning: #ffea00;
+            --bg: #0d0e15;
+            --card-bg: #151824;
+        }
+        body {
+            background-color: var(--bg);
+            color: #ffffff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0; padding: 20px;
+            display: flex; flex-direction: column; align-items: center;
+        }
+        /* Hiệu ứng chữ Neon Cyberpunk */
+        h1 {
+            font-size: 3rem; text-transform: uppercase; text-align: center;
+            background: linear-gradient(45deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 10px var(--primary));
+            animation: pulse 2s infinite alternate; margin-bottom: 5px;
+        }
+        @keyframes pulse {
+            0% { filter: drop-shadow(0 0 5px var(--primary)); }
+            100% { filter: drop-shadow(0 0 20px var(--secondary)); }
+        }
+        .subtitle { color: #8a8f9d; margin-bottom: 30px; letter-spacing: 2px; text-align: center; }
+        .container { width: 100%; max-width: 1100px; }
+        .card {
+            background: var(--card-bg); padding: 20px; border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1); box-shadow: 0 4px 30px rgba(0,0,0,0.5);
+            margin-bottom: 25px;
+        }
+        input, textarea {
+            width: 100%; background: #08090d; border: 1px solid var(--secondary);
+            padding: 12px; border-radius: 8px; color: white; font-size: 16px;
+            outline: none; box-sizing: border-box; margin: 8px 0;
+            transition: 0.3s;
+        }
+        input:focus, textarea:focus { box-shadow: 0 0 15px rgba(0, 240, 255, 0.5); }
+        .btn {
+            background: linear-gradient(45deg, var(--primary), #e6006f);
+            color: white; border: none; padding: 12px 20px; border-radius: 8px;
+            cursor: pointer; width: 100%; font-weight: bold; font-size: 16px;
+            transition: 0.2s; text-transform: uppercase;
+        }
+        .btn:hover { box-shadow: 0 0 15px var(--primary); opacity: 0.9; }
+        .btn-secondary { background: linear-gradient(45deg, var(--secondary), #00b0ff); color: #000; }
+        .btn-secondary:hover { box-shadow: 0 0 15px var(--secondary); }
+        .btn-danger { background: #ff0055; color: white; }
+        .btn-danger:hover { box-shadow: 0 0 15px #ff0055; }
+        
+        /* Grid Sản Phẩm Khách */
+        .products-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+        .product-card {
+            background: var(--card-bg); padding: 20px; border-radius: 12px;
+            border: 1px solid rgba(255, 0, 127, 0.2); transition: all 0.3s;
+            position: relative; overflow: hidden;
+        }
+        .product-card::before {
+            content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 3px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+        }
+        .product-card:hover { transform: translateY(-5px); box-shadow: 0 5px 20px rgba(255, 0, 127, 0.3); }
+        .price { font-size: 1.6rem; color: var(--secondary); font-weight: bold; margin: 10px 0; }
+        
+        /* Layout Admin */
+        .admin-layout { display: grid; grid-template-columns: 1fr 2fr; gap: 20px; }
+        .stat-box { font-size: 2.5rem; color: var(--success); font-weight: bold; text-align: center; text-shadow: 0 0 10px var(--success); }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #2d3142; padding: 12px; text-align: left; }
+        th { background-color: #1a1d29; color: var(--secondary); }
+        
+        /* Modal mua hàng */
+        .modal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); justify-content: center; align-items: center; z-index: 999;
+        }
+        .modal-content {
+            background: var(--card-bg); padding: 30px; border-radius: 12px; text-align: center;
+            border: 2px solid var(--secondary); box-shadow: 0 0 25px var(--secondary); max-width: 400px; width: 90%;
+        }
+        .key-display {
+            background: #08090d; padding: 15px; border: 1px dashed var(--secondary);
+            font-family: monospace; font-size: 1.3rem; color: var(--secondary); margin: 15px 0; user-select: all;
+        }
+        .nav-link { color: var(--secondary); text-decoration: none; font-size: 14px; margin-top: 25px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <!-- ==================== VIEW 1: CỬA HÀNG KHÁCH HÀNG ==================== -->
+    <div id="viewUser" class="container">
+        <h1>CYBER STORE</h1>
+        <div class="subtitle">Nhận diện bằng Telegram ID - Mua hàng lập tức không cần đăng ký tài khoản</div>
+        
+        <div class="card" style="display: flex; gap: 15px; align-items: center;">
+            <span style="color: var(--secondary); font-weight: bold; white-space: nowrap;">TELEGRAM ID CỦA BẠN:</span>
+            <input type="text" id="tgIdInput" placeholder="Nhập ID Telegram của bạn để nhận key sản phẩm...">
+        </div>
+
+        <div class="products-grid" id="productsGrid"></div>
+        <center><div class="nav-link" onclick="switchMode('login')">🔐 Truy cập Hệ Thống Quản Trị (Admin Panel)</div></center>
+    </div>
+
+    <!-- ==================== VIEW 2: ĐĂNG NHẬP ADMIN ==================== -->
+    <div id="viewLogin" class="container" style="display:none; max-width: 400px; margin-top: 50px;">
+        <div class="card">
+            <h3 style="text-align: center; color: var(--primary);">🔐 XÁC THỰC ADMIN</h3>
+            <input type="text" id="adminUser" placeholder="Tài khoản (mặc định: admin)">
+            <input type="password" id="adminPass" placeholder="Mật khẩu (mặc định: admin123)">
+            <button class="btn" onclick="loginAdmin()">Đăng Nhập</button>
+            <center><div class="nav-link" onclick="switchMode('user')">← Quay lại cửa hàng</div></center>
+        </div>
+    </div>
+
+    <!-- ==================== VIEW 3: BẢN ĐIỀU KHIỂN ADMIN ==================== -->
+    <div id="viewAdmin" class="container" style="display:none;">
+        <h1>🛡️ ADMIN CONTROL PANEL</h1>
+        <div class="subtitle">Hệ thống quản trị tối cao của cửa hàng</div>
+        <center><button class="btn btn-danger" onclick="switchMode('user')" style="width: auto; padding: 5px 15px; margin-bottom: 20px;">Đăng xuất Admin</button></center>
+
+        <div class="admin-layout">
+            <!-- Cột trái: Tiền tệ + Cấu hình hệ thống -->
+            <div>
+                <div class="card">
+                    <h3>📊 TỔNG DOANH THU</h3>
+                    <div class="stat-box" id="revenueBox">0đ</div>
+                </div>
+                <div class="card">
+                    <h3>⚙️ CẤU HÌNH HỆ THỐNG</h3>
+                    <label>Token Bot Telegram</label><input type="text" id="cfgBotToken">
+                    <label>Admin Chat ID (Nhận thông báo)</label><input type="text" id="cfgAdminChatId">
+                    <label>Token API Ngân Hàng</label><input type="text" id="cfgBankToken">
+                    <button class="btn btn-secondary" onclick="saveConfig()">Lưu Cấu Hì̀nh</button>
+                </div>
+                <div class="card">
+                    <h3>📢 THÔNG BÁO ALL USER</h3>
+                    <textarea id="broadcastMsg" placeholder="Nội dung gửi đến toàn bộ khách hàng từng mua hàng..." rows="4"></textarea>
+                    <button class="btn" onclick="sendBroadcast()" style="background: var(--warning); color: #000;">Phát Tin Toàn Hệ Thống</button>
+                </div>
+            </div>
+
+            <!-- Cột phải: Hàng hóa + Lịch sử -->
+            <div>
+                <div class="card">
+                    <h3>➕ THÊM SẢN PHẨM MỚI</h3>
+                    <input type="text" id="prodName" placeholder="Tên hàng hóa/dịch vụ">
+                    <input type="number" id="prodPrice" placeholder="Giá tiền (VNĐ)">
+                    <input type="text" id="prodDesc" placeholder="Mô tả công dụng ngắn gọn">
+                    <button class="btn" onclick="addProduct()">Tạo Sản Phẩm</button>
+                </div>
+                <div class="card">
+                    <h3>📦 QUẢN LÝ SẢN PHẨM & KHO KEY</h3>
+                    <table id="productTable">
+                        <thead><tr><th>Sản phẩm</th><th>Giá</th><th>Kho</th><th>Hành động</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+                <div class="card">
+                    <h3>📜 NHẬT KÝ BÁN HÀNG</h3>
+                    <table id="orderTable">
+                        <thead><tr><th>Khách (ID TG)</th><th>Sản phẩm</th><th>Mã Key</th><th>Thời gian</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal hiển thị kết quả mua hàng -->
+    <div class="modal" id="resultModal">
+        <div class="modal-content">
+            <h2 style="color: var(--success)">🎉 THANH TOÁN THÀNH CÔNG!</h2>
+            <p>Mã khóa kích hoạt sản phẩm của bạn:</p>
+            <div class="key-display" id="keyDisplay">KEY-SAMPLE</div>
+            <p style="font-size: 11px; color: #8a8f9d;">Hệ thống đã tự động gửi thông báo báo đơn cho Admin.</p>
+            <button class="btn" onclick="closeModal()" style="background: #333;">Xác Nhận</button>
+        </div>
+    </div>
+
+    <!-- ==================== SCRIPT HỆ THỐNG XỬ LÝ DỮ LIỆU CỤC BỘ ==================== -->
+    <script>
+        // Khởi tạo Database ảo bằng LocalStorage
+        let db = JSON.parse(localStorage.getItem('cyber_shop_db'));
+        if (!db) {
+            db = {
+                config: {
+                    admin_user: "admin",
+                    admin_pass: "admin123",
+                    telegram_token: "",
+                    admin_chat_id: "",
+                    bank_api_token: ""
+                },
+                products: [
+                    { id: 1, name: "Tài khoản Premium Cyber", price: 50000, desc: "Tốc độ cao, bảo hành 1 đổi 1", keys: ["KEY-CYBER-8888", "KEY-NEON-9999"] }
+                ],
+                orders: [],
+                revenue: 0
+            };
+            saveDB();
+        }
+
+        function saveDB() {
+            localStorage.setItem('cyber_shop_db', JSON.stringify(db));
+        }
+
+        // Hàm tương tác gửi tin nhắn API Telegram Bot
+        async function sendTelegramAlert(text) {
+            const { telegram_token, admin_chat_id } = db.config;
+            if (!telegram_token || !admin_chat_id) return;
+            try {
+                await fetch(`https://api.telegram.org/bot${telegram_token}/sendMessage`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ chat_id: admin_chat_id, text: text, parse_mode: 'HTML' })
+                });
+            } catch (err) { console.error("Lỗi gửi Telegram:", err); }
+        }
+
+        // Điều hướng Giao diện (Views)
+        function switchMode(mode) {
+            document.getElementById('viewUser').style.display = mode === 'user' ? 'block' : 'none';
+            document.getElementById('viewLogin').style.display = mode === 'login' ? 'block' : 'none';
+            document.getElementById('viewAdmin').style.display = mode === 'dashboard' ? 'block' : 'none';
+            if(mode === 'user') loadUserProducts();
+        }
+
+        // Tự kiểm tra tham số đường dẫn URL (?mode=admin)
+        if (new URLSearchParams(window.location.search).get('mode') === 'admin') switchMode('login');
+
+        // Lưu trữ nhanh ID Telegram của khách tránh gõ lại nhiều lần
+        if (localStorage.getItem('tg_id_client')) document.getElementById('tgIdInput').value = localStorage.getItem('tg_id_client');
+        document.getElementById('tgIdInput').addEventListener('input', (e) => localStorage.setItem('tg_id_client', e.target.value));
+
+        // ==================== XỬ LÝ CHO KHÁCH HÀNG ====================
+        function loadUserProducts() {
+            const grid = document.getElementById('productsGrid');
+            grid.innerHTML = '';
+            db.products.forEach(p => {
+                grid.innerHTML += `
+                    <div class="product-card">
+                        <h3>${p.name}</h3>
+                        <p style="color: #8a8f9d; min-height: 40px; font-size:14px;">${p.desc}</p>
+                        <div class="price">${p.price.toLocaleString()}đ</div>
+                        <div style="font-size: 13px; margin-bottom:15px; color:#ffea00;">Kho còn: <b>${p.keys.length}</b> key</div>
+                        <button class="btn" onclick="buyProduct(${p.id})">Mua Ngay</button>
+                    </div>`;
+            });
+        }
+
+        async function buyProduct(id) {
+            const tgId = document.getElementById('tgIdInput').value.trim();
+            if (!tgId) return alert("Vui lòng nhập ID Telegram ở ô phía trên trước khi tiến hành mua!");
+
+            const product = db.products.find(p => p.id === id);
+            if (!product) return alert("Sản phẩm không hợp lệ!");
+            if (product.keys.length === 0) return alert("Mặt hàng này hiện tại đang hết hàng!");
+
+            if (!confirm(`Xác nhận mua [${product.name}] với giá ${product.price.toLocaleString()}đ?`)) return;
+
+            // Rút key, cộng tiền
+            const keyDelivered = product.keys.shift();
+            db.revenue += product.price;
+
+            const timeString = new Date().toLocaleString('vi-VN');
+            const orderLog = { tg_id: tgId, product_name: product.name, price: product.price, key: keyDelivered, time: timeString };
+            db.orders.push(orderLog);
+            saveDB();
+
+            // Gửi tín hiệu thông báo lập tức về Telegram Admin
+            const msg = `🛒 <b>ĐƠN HÀNG MỚI!</b>\n👤 Telegram ID: <code>${tgId}</code>\n📦 Sản phẩm: <b>${product.name}</b>\n💰 Giá: <code>${product.price.toLocaleString()}đ</code>\n🔑 Key: <code>${keyDelivered}</code>`;
+            await sendTelegramAlert(msg);
+
+            // Hiển thị giao diện nhận mã key
+            document.getElementById('keyDisplay').innerText = keyDelivered;
+            document.getElementById('resultModal').style.display = 'flex';
+            loadUserProducts();
+        }
+
+        function closeModal() { document.getElementById('resultModal').style.display = 'none'; }
+
+        // ==================== XỬ LÝ CHO ADMIN PANEL ====================
+        function loginAdmin() {
+            const user = document.getElementById('adminUser').value;
+            const pass = document.getElementById('adminPass').value;
+            if (user === db.config.admin_user && pass === db.config.admin_pass) {
+                switchMode('dashboard');
+                loadAdminDashboard();
+            } else { alert("Sai thông tin đăng nhập quản trị!"); }
+        }
+
+        function loadAdminDashboard() {
+            document.getElementById('revenueBox').innerText = db.revenue.toLocaleString() + "đ";
+            document.getElementById('cfgBotToken').value = db.config.telegram_token;
+            document.getElementById('cfgAdminChatId').value = db.config.admin_chat_id;
+            document.getElementById('cfgBankToken').value = db.config.bank_api_token;
+
+            // Render Danh sách Sản phẩm Admin
+            const prodBody = document.querySelector('#productTable tbody');
+            prodBody.innerHTML = '';
+            db.products.forEach(p => {
+                prodBody.innerHTML += `
+                    <tr>
+                        <td><b>${p.name}</b><br><small style="color:#8a8f9d">${p.desc}</small></td>
+                        <td>${p.price.toLocaleString()}đ</td>
+                        <td><b>${p.keys.length}</b> key</td>
+                        <td>
+                            <button onclick="addKeyToProduct(${p.id})" style="padding:4px; font-size:12px;">+ Thêm Key</button>
+                            <button onclick="clearAllKeys(${p.id})" class="btn-danger" style="padding:4px; font-size:12px; margin-top:2px;">Xóa Kho Key</button>
+                            <button onclick="deleteProduct(${p.id})" class="btn-danger" style="padding:4px; font-size:12px; margin-top:5px; width:100%;">Xóa SP</button>
+                        </td>
+                    </tr>`;
+            });
+
+            // Render Lịch Sử Đơn Hàng
+            const orderBody = document.querySelector('#orderTable tbody');
+            orderBody.innerHTML = '';
+            [...db.orders].reverse().forEach(o => {
+                orderBody.innerHTML += `
+                    <tr>
+                        <td><code>${o.tg_id}</code></td>
+                        <td>${o.product_name}</td>
+                        <td><span style="color:var(--success)">${o.key}</span></td>
+                        <td><small style="color:#8a8f9d">${o.time}</small></td>
+                    </tr>`;
+            });
+        }
+
+        function saveConfig() {
+            db.config.telegram_token = document.getElementById('cfgBotToken').value;
+            db.config.admin_chat_id = document.getElementById('cfgAdminChatId').value;
+            db.config.bank_api_token = document.getElementById('cfgBankToken').value;
+            saveDB();
+            alert('Đã lưu cấu hình Token hệ thống!');
+        }
+
+        function addProduct() {
+            const name = document.getElementById('prodName').value.trim();
+            const price = parseInt(document.getElementById('prodPrice').value);
+            const desc = document.getElementById('prodDesc').value.trim();
+
+            if(!name || !price) return alert("Vui lòng nhập tên sản phẩm và giá!");
+
+            db.products.push({ id: Date.now(), name, price, desc, keys: [] });
+            saveDB();
+            alert('Thêm sản phẩm thành công!');
+            loadAdminDashboard();
+            // Clear inputs
+            document.getElementById('prodName').value = '';
+            document.getElementById('prodPrice').value = '';
+            document.getElementById('prodDesc').value = '';
+        }
+
+        function deleteProduct(id) {
+            if (confirm('Xác nhận xóa hoàn toàn sản phẩm này khỏi hệ thống?')) {
+                db.products = db.products.filter(p => p.id !== id);
+                saveDB();
+                loadAdminDashboard();
+            }
+        }
+
+        function addKeyToProduct(id) {
+            const key = prompt('Nhập Chuỗi Mã Key / Mã Thẻ muốn bổ sung vào sản phẩm này:');
+            if (!key) return;
+            const product = db.products.find(p => p.id === id);
+            if (product) {
+                product.keys.push(key.trim());
+                saveDB();
+                loadAdminDashboard();
+            }
+        }
+
+        function clearAllKeys(id) {
+            if (confirm('Bạn chắc chắn muốn xóa toàn bộ key dự trữ của sản phẩm này?')) {
+                const product = db.products.find(p => p.id === id);
+                if (product) {
+                    product.keys = [];
+                    saveDB();
+                    loadAdminDashboard();
+                }
+            }
+        }
+
+        // Lệnh Admin: Gửi thông báo tới tất cả người dùng qua Bot Telegram (những ai từng mua hàng)
+        async function sendBroadcast() {
+            const msg = document.getElementById('broadcastMsg').value.trim();
+            if (!msg) return alert("Nội dung thông báo trống!");
+            const { telegram_token } = db.config;
+            if (!telegram_token) return alert("Vui lòng cấu hình Token Bot Telegram trước!");
+
+            // Lấy danh sách ID telegram duy nhất từ lịch sử đơn hàng
+            const userIds = [...new Set(db.orders.map(o => o.tg_id))];
+            if(userIds.length === 0) return alert("Chưa có người dùng nào từng mua hàng để gửi thông báo!");
+
+            alert(`Bắt đầu gửi thông báo đến ${userIds.length} người dùng...`);
+            let successCount = 0;
+
+            for (const chat_id of userIds) {
+                try {
+                    let res = await fetch(`https://api.telegram.org/bot${telegram_token}/sendMessage`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            chat_id: chat_id,
+                            text: `📢 <b>THÔNG BÁO TỪ CỬA HÀNG:</b>\n\n${msg}`,
+                            parse_mode: 'HTML'
+                        })
+                    });
+                    if(res.ok) successCount++;
+                } catch (e) { console.error(e); }
+            }
+            alert(`Đã gửi thông báo thành công tới ${successCount}/${userIds.length} người dùng.`);
+            document.getElementById('broadcastMsg').value = '';
+        }
+
+        // Tự động tải danh sách sản phẩm lúc bắt đầu mở trang
+        loadUserProducts();
+    </script>
+</body>
+</html>
